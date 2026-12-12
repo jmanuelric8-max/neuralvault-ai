@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralVault — Private In-Browser AI Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="vault-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">NV</span>
+        <div>
+          <h1>NEURALVAULT</h1>
+          <p>Estudio de Inteligencia Artificial 100% Local · Zero-Egress</p>
+        </div>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="stat">
+          <span>Motor</span>
+          <strong id="stat-runtime">Web Worker · ONNX</strong>
+        </div>
+        <div class="stat">
+          <span>Estado AI</span>
+          <strong id="stat-model-status">En espera</strong>
+        </div>
+        <div class="stat">
+          <span>Inferencia</span>
+          <strong id="stat-inference">—</strong>
+        </div>
+        <div class="stat">
+          <span>Red / Privacidad</span>
+          <strong id="net-pill" class="ok-text">0 KB enviados</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de progreso de descarga del modelo ONNX -->
+    <section id="progress-wrap" class="card progress-card hidden" aria-live="polite">
+      <div class="progress-head">
+        <span id="progress-label">Descargando pesos neuronales ONNX al caché local...</span>
+        <strong id="progress-pct">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- Navegación por pestañas -->
+    <nav class="tabs-bar" role="tablist" aria-label="Módulos de IA">
+      <button type="button" class="tab-btn active" data-tab="vision" role="tab" aria-selected="true">
+        Visión AI (Objetos)
+      </button>
+      <button type="button" class="tab-btn" data-tab="nlp" role="tab" aria-selected="false">
+        NLP Privado (Zero-Shot + Sentimiento)
+      </button>
+      <button type="button" class="tab-btn" data-tab="cache" role="tab" aria-selected="false">
+        Caché Offline &amp; Privacidad
+      </button>
+    </nav>
+
+    <!-- TAB 1: Visión AI -->
+    <section id="tab-vision" class="tab-panel">
+      <div class="studio-grid">
+        <section class="card controls-col" aria-label="Entrada de imagen y parámetros">
+          <h2>Detección de Objetos (YOLOS-Tiny)</h2>
+          <p class="muted">Tus fotos se analizan dentro de la memoria local del navegador.</p>
+
+          <div id="drop-zone" class="drop-zone" tabindex="0">
+            <p><strong>Arrastra una foto aquí</strong></p>
+            <span>o selecciónala desde tu dispositivo</span>
+            <label for="file-input" class="btn btn-primary">Elegir imagen</label>
+            <input id="file-input" class="sr-only" type="file" accept="image/*" />
+          </div>
+
+          <div class="samples-box">
+            <span class="mini-label">Probar con muestras reales:</span>
+            <div class="sample-btns">
+              <button
+                type="button"
+                class="btn btn-ghost sample-btn"
+                data-url="https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/cats.jpg"
+              >
+                Gatos y Sala
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost sample-btn"
+                data-url="https://images.unsplash.com/photo-1742198865450-cf9ce4335a33?auto=format&fit=crop&w=900&q=80"
+              >
+                Escritorio Tech
+              </button>
+            </div>
+          </div>
+
+          <label class="slider-block">
+            <span>Umbral mínimo de confianza <strong id="threshold-val">50%</strong></span>
+            <input id="threshold-range" type="range" min="15" max="95" step="5" value="50" />
+          </label>
+
+          <div class="detections-box">
+            <div class="detections-head">
+              <span>Objetos detectados</span>
+              <strong id="detections-count" class="badge">0</strong>
+            </div>
+            <ul id="detections-list" class="detections-list">
+              <li class="empty-item">Carga una imagen para iniciar el análisis neuronal.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card canvas-col" aria-label="Visor de detecciones">
+          <div id="canvas-empty" class="canvas-empty">
+            <h3>Visor Neural Listo</h3>
+            <p>El modelo <code>Xenova/yolos-tiny</code> se descarga una sola vez y queda guardado localmente.</p>
+          </div>
+          <canvas id="vision-canvas" class="hidden"></canvas>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: NLP Privado -->
+    <section id="tab-nlp" class="tab-panel hidden">
+      <div class="nlp-grid">
+        <section class="card controls-col">
+          <h2>Clasificación Zero-Shot &amp; Sentimiento</h2>
+          <p class="muted">
+            Inventa tus propias categorías (sin reentrenar). Modelos <code>DistilBERT</code> + <code>DeBERTa-v3</code> (optimizados para inglés).
+          </p>
+
+          <label class="field-block">
+            <span>Texto a analizar</span>
+            <textarea id="nlp-text" class="textarea-ctrl" rows="4" placeholder="Write or paste any text, ticket, or review...">I have a critical problem with my laptop battery and need urgent technical support right now!</textarea>
+          </label>
+
+          <label class="field-block">
+            <span>Etiquetas candidatas (separadas por coma)</span>
+            <input
+              id="nlp-labels"
+              class="input-ctrl"
+              type="text"
+              value="urgent support, billing issue, hardware defect, positive feedback"
+            />
+          </label>
+
+          <label class="check-row">
+            <input id="nlp-multilabel" type="checkbox" checked />
+            <span>Permitir múltiples categorías simultáneas (Multi-label)</span>
+          </label>
+
+          <div class="samples-box">
+            <span class="mini-label">Ejemplos rápidos:</span>
+            <div class="sample-btns">
+              <button
+                type="button"
+                class="btn btn-ghost nlp-sample-btn"
+                data-text="I was charged twice on my credit card this month, please refund the duplicate invoice."
+                data-labels="billing issue, urgent support, hardware defect, feature request"
+              >
+                Cobro duplicado
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost nlp-sample-btn"
+                data-text="This mechanical keyboard feels incredible, typing on it is pure joy every day!"
+                data-labels="positive review, complaint, technical question, shipping delay"
+              >
+                Reseña positiva
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-analyze-nlp" class="btn btn-primary" type="button">
+            Analizar texto en local
+          </button>
+        </section>
+
+        <section class="card nlp-results-col" aria-live="polite">
+          <div class="nlp-section">
+            <h3>Sentimiento Detectado</h3>
+            <div id="sentiment-result" class="sentiment-box">
+              <span class="empty-item">Ejecuta un análisis para ver el sentimiento.</span>
+            </div>
+          </div>
+
+          <div class="nlp-section">
+            <h3>Ranking Zero-Shot (Categorías Libres)</h3>
+            <div id="zeroshot-list" class="zeroshot-list">
+              <p class="empty-item">Aquí aparecerá la probabilidad de cada etiqueta inventada.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 3: Caché Offline -->
+    <section id="tab-cache" class="tab-panel hidden">
+      <div class="card cache-card">
+        <div class="cache-header">
+          <div>
+            <h2>Almacenamiento Offline del Navegador (Cache API)</h2>
+            <p class="muted">
+              Una vez descargados los pesos ONNX, puedes desconectar tu Wi-Fi y seguir ejecutando inferencia local.
+            </p>
+          </div>
+          <div class="cache-actions">
+            <button id="btn-refresh-cache" class="btn btn-ghost" type="button">Actualizar</button>
+            <button id="btn-clear-cache" class="btn btn-danger" type="button">Vaciar caché</button>
+          </div>
+        </div>
+
+        <div class="cache-metrics">
+          <div class="mini-box">
+            <span>Estado de conexión</span>
+            <strong id="cache-online">Online</strong>
+          </div>
+          <div class="mini-box">
+            <span>Espacio usado en dispositivo</span>
+            <strong id="cache-usage">Calculando...</strong>
+          </div>
+          <div class="mini-box">
+            <span>Archivos ONNX cacheados</span>
+            <strong id="cache-files-count">0</strong>
+          </div>
+        </div>
+
+        <ul id="cache-files-list" class="cache-files-list"></ul>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
